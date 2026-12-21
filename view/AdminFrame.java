@@ -94,6 +94,7 @@ public class AdminFrame extends JFrame {
             }
         });
 
+        // Header atas dengan tab menyatu di kiri & tombol Kembali di kanan
         JPanel panelHeader = new JPanel(new BorderLayout());
         panelHeader.setBackground(WARNA_GELAP);
         panelHeader.setPreferredSize(new Dimension(0, 62));
@@ -173,6 +174,7 @@ public class AdminFrame extends JFrame {
 
         formWrapper.add(form, BorderLayout.CENTER);
 
+        // Baris tombol aksi barang (cokelat tua)
         JPanel panelBtnLelang = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 8));
         panelBtnLelang.setBackground(WARNA_TAUPE);
         panelBtnLelang.setBorder(BorderFactory.createMatteBorder(4, 0, 0, 0, WARNA_GELAP));
@@ -207,7 +209,7 @@ public class AdminFrame extends JFrame {
         panelLelang.add(panelAtasLelang, BorderLayout.NORTH);
         panelLelang.add(buatScrollPaneTaupe(tblDaftarLelang), BorderLayout.CENTER);
 
-        // TAB 2 HISTORI BID
+        // === TAB 2: HISTORI BID ===
         JPanel panelHistori = new JPanel(new BorderLayout());
         panelHistori.setBackground(WARNA_TAUPE);
 
@@ -228,7 +230,7 @@ public class AdminFrame extends JFrame {
         panelHistori.add(wrapBtnHistori, BorderLayout.NORTH);
         panelHistori.add(buatScrollPaneTaupe(tblHistoriBidPembeli), BorderLayout.CENTER);
 
-        // TAB 3 KELOLA PEMBELI
+        // === TAB 3: KELOLA PEMBELI ===
         JPanel panelPembeli = new JPanel(new BorderLayout());
         panelPembeli.setBackground(WARNA_TAUPE);
 
@@ -292,6 +294,13 @@ public class AdminFrame extends JFrame {
         btnTambahBarang.addActionListener(e -> {
             try {
                 String nama = txtNamaBarang.getText().trim();
+                if (nama.isEmpty()) {
+                    JOptionPane.showMessageDialog(this, "Nama barang wajib diisi!", "Input Salah",
+                            JOptionPane.WARNING_MESSAGE);
+                    txtNamaBarang.requestFocus();
+                    return;
+                }
+
                 String kat = (String) cmbKategori.getSelectedItem();
                 double harga = Double.parseDouble(txtHargaAwal.getText().trim());
                 String info = txtKelengkapanSurat.getText().trim();
