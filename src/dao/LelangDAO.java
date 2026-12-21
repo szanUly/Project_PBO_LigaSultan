@@ -8,6 +8,8 @@ import java.util.List;
 public interface LelangDAO {
     String loginAtauDaftar(String namaPembeli, String password);
 
+    String loginAdmin(String namaAdmin, String password);
+
     List<BarangLelang> ambilSemuaBarang();
 
     List<BarangLelang> ambilBarangSelesai();

@@ -44,6 +44,26 @@ public class LelangDAOImpl implements LelangDAO {
         }
     }
 
+    @Override
+    public String loginAdmin(String namaAdmin, String password) {
+        String sql = "SELECT password FROM admin WHERE nama_admin = ?";
+        try (Connection conn = KoneksiDB.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, namaAdmin);
+            ResultSet rs = ps.executeQuery();
+            if (!rs.next()) {
+                return "Akun admin tidak ditemukan!";
+            }
+            String passDb = rs.getString("password");
+            if (!passDb.equals(password)) {
+                return "Password admin salah!";
+            }
+            return "LOGIN_SUKSES";
+        } catch (SQLException e) {
+            return "Error database: " + e.getMessage();
+        }
+    }
+
     private BarangLelang mapBarang(ResultSet rs) throws SQLException {
         int id = rs.getInt("id_barang");
         String nama = rs.getString("nama_barang");
