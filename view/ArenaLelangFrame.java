@@ -2,6 +2,18 @@ package view;
 
 import dao.LelangDAO;
 import dao.LelangDAOImpl;
+import model.BarangLelang;
+import model.RiwayatBid;
+import thread.ProsesBidRunnable;
+import thread.SinkronisasiDataThread;
+
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.plaf.basic.BasicSplitPaneDivider;
+import javax.swing.plaf.basic.BasicSplitPaneUI;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -12,20 +24,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
-import javax.swing.plaf.basic.BasicSplitPaneDivider;
-import javax.swing.plaf.basic.BasicSplitPaneUI;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
-import javax.swing.table.JTableHeader;
-import model.BarangLelang;
-import model.RiwayatBid;
-import thread.ProsesBidRunnable;
-import thread.SinkronisasiDataThread;
 
 public class ArenaLelangFrame extends JFrame {
-
     private static final int MAKS_TOKEN_PER_BARANG = 10;
     private static final DateTimeFormatter FORMAT_WAKTU = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -84,9 +84,8 @@ public class ArenaLelangFrame extends JFrame {
                         JOptionPane.YES_NO_OPTION,
                         JOptionPane.QUESTION_MESSAGE);
                 if (konfirmasi == JOptionPane.YES_OPTION) {
-                    if (syncThread != null) {
+                    if (syncThread != null)
                         syncThread.hentikan();
-                    }
                     System.exit(0);
                 }
             }
@@ -121,8 +120,8 @@ public class ArenaLelangFrame extends JFrame {
         add(panelAtas, BorderLayout.NORTH);
 
         // Tabel Katalog & Riwayat
-        modelKatalog = new DefaultTableModel(new String[]{"ID", "Nama Barang", "Kategori", "Harga Tertinggi",
-            "Pemenang", "Sisa Waktu", "Status", "Info Spesifik"}, 0) {
+        modelKatalog = new DefaultTableModel(new String[] { "ID", "Nama Barang", "Kategori", "Harga Tertinggi",
+                "Pemenang", "Sisa Waktu", "Status", "Info Spesifik" }, 0) {
             @Override
             public boolean isCellEditable(int r, int c) {
                 return false;
@@ -131,7 +130,7 @@ public class ArenaLelangFrame extends JFrame {
         tblKatalog = new JTable(modelKatalog);
         gayaTabel(tblKatalog);
 
-        modelRiwayat = new DefaultTableModel(new String[]{"Penawar", "Nominal", "Waktu"}, 0) {
+        modelRiwayat = new DefaultTableModel(new String[] { "Penawar", "Nominal", "Waktu" }, 0) {
             @Override
             public boolean isCellEditable(int r, int c) {
                 return false;
@@ -236,26 +235,23 @@ public class ArenaLelangFrame extends JFrame {
         btnKurangKelipatan.addActionListener(e -> kurangKelipatan());
 
         btnQuickBid.addActionListener(e -> {
-            if (barangTerpilih == null) {
+            if (barangTerpilih == null)
                 return;
-            }
             double minimal = barangTerpilih.hitungMinimalBidBerikutnya();
             eksekusiBid(minimal, minimal);
         });
 
         btnAjukanTawaran.addActionListener(e -> {
-            if (barangTerpilih == null) {
+            if (barangTerpilih == null)
                 return;
-            }
             double minimal = barangTerpilih.hitungMinimalBidBerikutnya();
             eksekusiBid(nominalTawaranAktif, minimal);
         });
 
         btnPemenang.addActionListener(e -> new DaftarPemenangFrame().setVisible(true));
         btnKembali.addActionListener(e -> {
-            if (syncThread != null) {
+            if (syncThread != null)
                 syncThread.hentikan();
-            }
             new HalamanAwalFrame().setVisible(true);
             dispose();
         });
@@ -310,9 +306,8 @@ public class ArenaLelangFrame extends JFrame {
         btn.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseEntered(MouseEvent e) {
-                if (btn.isEnabled()) {
+                if (btn.isEnabled())
                     btn.setBackground(hover);
-                }
             }
 
             @Override
@@ -359,9 +354,8 @@ public class ArenaLelangFrame extends JFrame {
     }
 
     private void tambahKelipatan() {
-        if (barangTerpilih == null) {
+        if (barangTerpilih == null)
             return;
-        }
         double selisih = barangTerpilih.hitungMinimalBidBerikutnya() - barangTerpilih.getHargaTertinggi();
         nominalTawaranAktif += selisih;
         lblNominalTawaran.setText("Tawaran Anda: Rp " + String.format("%,.0f", nominalTawaranAktif));
@@ -369,9 +363,8 @@ public class ArenaLelangFrame extends JFrame {
     }
 
     private void kurangKelipatan() {
-        if (barangTerpilih == null) {
+        if (barangTerpilih == null)
             return;
-        }
         double minimal = barangTerpilih.hitungMinimalBidBerikutnya();
         double selisih = minimal - barangTerpilih.getHargaTertinggi();
         if (nominalTawaranAktif - selisih >= minimal) {
@@ -402,15 +395,15 @@ public class ArenaLelangFrame extends JFrame {
             int rowToSelect = -1;
             for (int i = 0; i < listBarang.size(); i++) {
                 BarangLelang b = listBarang.get(i);
-                modelKatalog.addRow(new Object[]{
-                    b.getIdBarang(),
-                    b.getNamaBarang(),
-                    b.getKategori(),
-                    String.format("Rp %,.0f", b.getHargaTertinggi()),
-                    b.getPemenangSementara(),
-                    formatSisaWaktu(b),
-                    b.getStatus(),
-                    b.getInfoSpesifik()
+                modelKatalog.addRow(new Object[] {
+                        b.getIdBarang(),
+                        b.getNamaBarang(),
+                        b.getKategori(),
+                        String.format("Rp %,.0f", b.getHargaTertinggi()),
+                        b.getPemenangSementara(),
+                        formatSisaWaktu(b),
+                        b.getStatus(),
+                        b.getInfoSpesifik()
                 });
                 if (b.getIdBarang() == selectedId) {
                     rowToSelect = i;
@@ -434,10 +427,10 @@ public class ArenaLelangFrame extends JFrame {
 
             modelRiwayat.setRowCount(0);
             for (RiwayatBid r : listRiwayat) {
-                modelRiwayat.addRow(new Object[]{
-                    r.getNamaPenawar(),
-                    String.format("Rp %,.0f", r.getNominalBid()),
-                    r.getWaktuBid()
+                modelRiwayat.addRow(new Object[] {
+                        r.getNamaPenawar(),
+                        String.format("Rp %,.0f", r.getNominalBid()),
+                        r.getWaktuBid()
                 });
             }
             lblJumlahBidSaya.setText("Total Bid Anda di Barang Ini: " + jumlahBidSaya);
@@ -452,9 +445,8 @@ public class ArenaLelangFrame extends JFrame {
     }
 
     public void kurangiToken() {
-        if (sisaToken > 0) {
+        if (sisaToken > 0)
             sisaToken--;
-        }
         lblSisaToken.setText("Sisa Token Barang Ini: " + sisaToken + "/10");
     }
 
