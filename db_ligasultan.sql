@@ -37,6 +37,15 @@ CREATE TABLE riwayat_bid (
     FOREIGN KEY (id_barang) REFERENCES barang_lelang(id_barang) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS admin (
+    id_admin INT AUTO_INCREMENT PRIMARY KEY,
+    nama_admin VARCHAR(100) NOT NULL UNIQUE,
+    password VARCHAR(100) NOT NULL
+) ENGINE=InnoDB;
+
+INSERT IGNORE INTO admin (nama_admin, password) VALUES
+('admin', 'kel4');
+
 INSERT INTO barang_lelang (nama_barang, kategori, harga_awal, harga_tertinggi, pemenang_sementara, batas_waktu, status, kondisi, kelengkapan_garansi, jenis_kendaraan, kelengkapan_surat) VALUES
 ('iPhone 15 Pro 256GB', 'ELEKTRONIK', 12000000.00, 12000000.00, '-', DATE_ADD(NOW(), INTERVAL 2 HOUR), 'BERJALAN', 'Mulus 98%', 'Garansi iBox Resmi', NULL, NULL),
 ('Honda Vario 160 ABS 2024', 'KENDARAAN', 20000000.00, 20000000.00, '-', DATE_ADD(NOW(), INTERVAL 3 HOUR), 'BERJALAN', NULL, NULL, 'Motor', 'STNK + BPKB Lengkap'),
