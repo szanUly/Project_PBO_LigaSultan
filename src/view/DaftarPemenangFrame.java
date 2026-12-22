@@ -17,10 +17,10 @@ import java.awt.event.WindowEvent;
 import java.util.List;
 
 public class DaftarPemenangFrame extends JFrame {
-    private static final Color WARNA_GELAP = new Color(58, 45, 38); // #3A2D26
-    private static final Color WARNA_TAUPE = new Color(117, 94, 78); // #755E4E
+    private static final Color WARNA_GELAP = new Color(58, 45, 38);
+    private static final Color WARNA_TAUPE = new Color(117, 94, 78);
     private static final Color WARNA_TAUPE_HOVER = new Color(138, 112, 94);
-    private static final Color WARNA_AMBER = new Color(181, 107, 20); // #B56B14
+    private static final Color WARNA_AMBER = new Color(181, 107, 20);
     private static final Color WARNA_AMBER_HOVER = new Color(204, 124, 28);
     private static final Color WARNA_SELEKSI = new Color(145, 118, 98);
     private static final Color WARNA_TEKS_GELAP = new Color(20, 20, 20);
@@ -30,8 +30,14 @@ public class DaftarPemenangFrame extends JFrame {
     private DefaultTableModel modelPemenang;
     private JButton btnRefresh;
     private JButton btnTutup;
+    private JFrame frameSebelumnya;
 
     public DaftarPemenangFrame() {
+        this(null);
+    }
+
+    public DaftarPemenangFrame(JFrame frameSebelumnya) {
+        this.frameSebelumnya = frameSebelumnya;
         this.dao = new LelangDAOImpl();
 
         setTitle("Daftar Pemenang Lelang");
@@ -51,7 +57,7 @@ public class DaftarPemenangFrame extends JFrame {
                         JOptionPane.YES_NO_OPTION,
                         JOptionPane.QUESTION_MESSAGE);
                 if (konfirmasi == JOptionPane.YES_OPTION) {
-                    dispose();
+                    kembali();
                 }
             }
         });
@@ -113,15 +119,22 @@ public class DaftarPemenangFrame extends JFrame {
         JPanel panelBawah = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 10));
         panelBawah.setBackground(WARNA_GELAP);
         btnRefresh = buatTombol("Refresh", WARNA_TAUPE, WARNA_TAUPE_HOVER);
-        btnTutup = buatTombol("Tutup", WARNA_AMBER, WARNA_AMBER_HOVER);
+        btnTutup = buatTombol(frameSebelumnya != null ? "Kembali" : "Tutup", WARNA_AMBER, WARNA_AMBER_HOVER);
         panelBawah.add(btnRefresh);
         panelBawah.add(btnTutup);
         add(panelBawah, BorderLayout.SOUTH);
 
         btnRefresh.addActionListener(e -> muatDataPemenang());
-        btnTutup.addActionListener(e -> dispose());
+        btnTutup.addActionListener(e -> kembali());
 
         muatDataPemenang();
+    }
+
+    private void kembali() {
+        if (frameSebelumnya != null) {
+            frameSebelumnya.setVisible(true);
+        }
+        dispose();
     }
 
     private JButton buatTombol(String teks, Color bg, Color hover) {

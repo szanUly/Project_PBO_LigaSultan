@@ -16,6 +16,17 @@ import java.util.List;
 public class LelangDAOImpl implements LelangDAO {
     private static final int MAKS_TOKEN_PER_BARANG = 10;
 
+    private static final String SQL_SELECT_BARANG = "SELECT b.id_barang, b.nama_barang, b.kategori, b.harga_awal, b.harga_tertinggi, "
+            +
+            "COALESCE(p.nama_pembeli, '-') AS pemenang_sementara, " +
+            "b.batas_waktu, b.status, " +
+            "e.kondisi, e.kelengkapan_garansi, " +
+            "k.jenis_kendaraan, k.kelengkapan_surat " +
+            "FROM barang_lelang b " +
+            "LEFT JOIN pembeli p ON b.id_pembeli_pemenang = p.id_pembeli " +
+            "LEFT JOIN barang_elektronik e ON b.id_barang = e.id_barang " +
+            "LEFT JOIN barang_kendaraan k ON b.id_barang = k.id_barang ";
+
     private String hashSHA256(String input) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
@@ -31,10 +42,8 @@ public class LelangDAOImpl implements LelangDAO {
     }
 
     @Override
-    public String loginAtauDaftar(String nama, String password) {
+    public String login(String nama, String password) {
         try (Connection conn = KoneksiDB.getConnection()) {
-            // 1. Cek tabel admin terlebih dahulu (wajib pakai hash SHA-256, tidak
-            // auto-daftar)
             String sqlAdmin = "SELECT password FROM admin WHERE nama_admin = ?";
             try (PreparedStatement psAdmin = conn.prepareStatement(sqlAdmin)) {
                 psAdmin.setString(1, nama);
@@ -48,7 +57,6 @@ public class LelangDAOImpl implements LelangDAO {
                 }
             }
 
-            // 2. Jika bukan admin, lanjut cek / auto-daftar di tabel pembeli
             String sqlCek = "SELECT password, status_akun FROM pembeli WHERE nama_pembeli = ?";
             try (PreparedStatement psCek = conn.prepareStatement(sqlCek)) {
                 psCek.setString(1, nama);
@@ -64,15 +72,38 @@ public class LelangDAOImpl implements LelangDAO {
                     }
                     return "LOGIN_SUKSES";
                 } else {
-                    String sqlIns = "INSERT INTO pembeli (nama_pembeli, password, status_akun) VALUES (?, ?, 'AKTIF')";
-                    try (PreparedStatement psIns = conn.prepareStatement(sqlIns)) {
-                        psIns.setString(1, nama);
-                        psIns.setString(2, password);
-                        psIns.executeUpdate();
-                    }
-                    return "DAFTAR_SUKSES";
+                    return "Akun tidak ditemukan. Silakan klik tombol Daftar terlebih dahulu.";
                 }
             }
+        } catch (SQLException e) {
+            return "Error database: " + e.getMessage();
+        }
+    }
+
+    @Override
+    public String daftarPembeli(String nama, String password) {
+        try (Connection conn = KoneksiDB.getConnection()) {
+            try (PreparedStatement psAdmin = conn.prepareStatement("SELECT 1 FROM admin WHERE nama_admin = ?")) {
+                psAdmin.setString(1, nama);
+                if (psAdmin.executeQuery().next()) {
+                    return "Nama '" + nama + "' tidak dapat digunakan.";
+                }
+            }
+
+            try (PreparedStatement psCek = conn.prepareStatement("SELECT 1 FROM pembeli WHERE nama_pembeli = ?")) {
+                psCek.setString(1, nama);
+                if (psCek.executeQuery().next()) {
+                    return "Nama '" + nama + "' sudah terdaftar! Silakan gunakan nama lain.";
+                }
+            }
+
+            String sqlIns = "INSERT INTO pembeli (nama_pembeli, password, status_akun) VALUES (?, ?, 'AKTIF')";
+            try (PreparedStatement psIns = conn.prepareStatement(sqlIns)) {
+                psIns.setString(1, nama);
+                psIns.setString(2, password);
+                psIns.executeUpdate();
+            }
+            return "DAFTAR_SUKSES";
         } catch (SQLException e) {
             return "Error database: " + e.getMessage();
         }
@@ -101,7 +132,7 @@ public class LelangDAOImpl implements LelangDAO {
     public List<BarangLelang> ambilSemuaBarang() {
         List<BarangLelang> list = new ArrayList<>();
         String sqlAutoSelesai = "UPDATE barang_lelang SET status = 'SELESAI' WHERE status = 'BERJALAN' AND batas_waktu <= NOW()";
-        String sql = "SELECT * FROM barang_lelang ORDER BY id_barang DESC";
+        String sql = SQL_SELECT_BARANG + "ORDER BY b.id_barang DESC";
         try (Connection conn = KoneksiDB.getConnection()) {
             try (PreparedStatement psUpd = conn.prepareStatement(sqlAutoSelesai)) {
                 psUpd.executeUpdate();
@@ -121,7 +152,7 @@ public class LelangDAOImpl implements LelangDAO {
     @Override
     public List<BarangLelang> ambilBarangSelesai() {
         List<BarangLelang> list = new ArrayList<>();
-        String sql = "SELECT * FROM barang_lelang WHERE status = 'SELESAI' ORDER BY id_barang DESC";
+        String sql = SQL_SELECT_BARANG + "WHERE b.status = 'SELESAI' ORDER BY b.id_barang DESC";
         try (Connection conn = KoneksiDB.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql);
                 ResultSet rs = ps.executeQuery()) {
@@ -141,14 +172,20 @@ public class LelangDAOImpl implements LelangDAO {
             conn = KoneksiDB.getConnection();
             conn.setAutoCommit(false);
 
-            String cekPembeli = "SELECT status_akun FROM pembeli WHERE nama_pembeli = ? FOR UPDATE";
+            int idPembeli;
+            String cekPembeli = "SELECT id_pembeli, status_akun FROM pembeli WHERE nama_pembeli = ? FOR UPDATE";
             try (PreparedStatement psCek = conn.prepareStatement(cekPembeli)) {
                 psCek.setString(1, namaPenawar);
                 ResultSet rsP = psCek.executeQuery();
-                if (rsP.next() && "DIBLOKIR".equalsIgnoreCase(rsP.getString("status_akun"))) {
+                if (!rsP.next()) {
+                    conn.rollback();
+                    return "Pembeli tidak ditemukan.";
+                }
+                if ("DIBLOKIR".equalsIgnoreCase(rsP.getString("status_akun"))) {
                     conn.rollback();
                     return "Akun Anda sedang diblokir oleh Admin.";
                 }
+                idPembeli = rsP.getInt("id_pembeli");
             }
 
             String sqlHitungToken = "SELECT COUNT(*) FROM riwayat_bid WHERE id_barang = ? AND nama_penawar = ? FOR UPDATE";
@@ -187,9 +224,9 @@ public class LelangDAOImpl implements LelangDAO {
             }
 
             try (PreparedStatement psUpd = conn.prepareStatement(
-                    "UPDATE barang_lelang SET harga_tertinggi = ?, pemenang_sementara = ? WHERE id_barang = ?")) {
+                    "UPDATE barang_lelang SET harga_tertinggi = ?, id_pembeli_pemenang = ? WHERE id_barang = ?")) {
                 psUpd.setDouble(1, nominalBaru);
-                psUpd.setString(2, namaPenawar);
+                psUpd.setInt(2, idPembeli);
                 psUpd.setInt(3, idBarang);
                 psUpd.executeUpdate();
             }
@@ -288,37 +325,89 @@ public class LelangDAOImpl implements LelangDAO {
 
     @Override
     public boolean tambahBarang(BarangLelang barang) {
-        String sql = "INSERT INTO barang_lelang (nama_barang, kategori, harga_awal, harga_tertinggi, pemenang_sementara, batas_waktu, status, kondisi, kelengkapan_garansi, jenis_kendaraan, kelengkapan_surat) VALUES (?, ?, ?, ?, '-', ?, 'BERJALAN', ?, ?, ?, ?)";
-        try (Connection conn = KoneksiDB.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, barang.getNamaBarang());
-            ps.setString(2, barang.getKategori());
-            ps.setDouble(3, barang.getHargaAwal());
-            ps.setDouble(4, barang.getHargaAwal());
-            ps.setString(5, barang.getBatasWaktu());
+        String sqlAdmin = "SELECT id_admin FROM admin WHERE nama_admin = 'admin' LIMIT 1";
+        String sqlInduk = "INSERT INTO barang_lelang (id_admin, nama_barang, kategori, harga_awal, harga_tertinggi, id_pembeli_pemenang, batas_waktu, status) VALUES (?, ?, ?, ?, ?, NULL, ?, 'BERJALAN')";
+        Connection conn = null;
+        try {
+            conn = KoneksiDB.getConnection();
+            conn.setAutoCommit(false);
+
+            Integer idAdmin = null;
+            try (PreparedStatement psAdm = conn.prepareStatement(sqlAdmin);
+                    ResultSet rsAdm = psAdm.executeQuery()) {
+                if (rsAdm.next()) {
+                    idAdmin = rsAdm.getInt("id_admin");
+                }
+            }
+
+            int idBarangBaru;
+            try (PreparedStatement ps = conn.prepareStatement(sqlInduk, Statement.RETURN_GENERATED_KEYS)) {
+                if (idAdmin != null) {
+                    ps.setInt(1, idAdmin);
+                } else {
+                    ps.setNull(1, Types.INTEGER);
+                }
+                ps.setString(2, barang.getNamaBarang());
+                ps.setString(3, barang.getKategori());
+                ps.setDouble(4, barang.getHargaAwal());
+                ps.setDouble(5, barang.getHargaAwal());
+                ps.setString(6, barang.getBatasWaktu());
+
+                if (ps.executeUpdate() == 0) {
+                    conn.rollback();
+                    return false;
+                }
+
+                try (ResultSet keys = ps.getGeneratedKeys()) {
+                    if (!keys.next()) {
+                        conn.rollback();
+                        return false;
+                    }
+                    idBarangBaru = keys.getInt(1);
+                }
+            }
 
             if (barang instanceof BarangElektronik) {
                 BarangElektronik e = (BarangElektronik) barang;
-                ps.setString(6, e.getKondisi());
-                ps.setString(7, e.getKelengkapanGaransi());
-                ps.setNull(8, Types.VARCHAR);
-                ps.setNull(9, Types.VARCHAR);
+                String sqlAnak = "INSERT INTO barang_elektronik (id_barang, kondisi, kelengkapan_garansi) VALUES (?, ?, ?)";
+                try (PreparedStatement psAnak = conn.prepareStatement(sqlAnak)) {
+                    psAnak.setInt(1, idBarangBaru);
+                    psAnak.setString(2, e.getKondisi());
+                    psAnak.setString(3, e.getKelengkapanGaransi());
+                    psAnak.executeUpdate();
+                }
             } else if (barang instanceof BarangKendaraan) {
                 BarangKendaraan k = (BarangKendaraan) barang;
-                ps.setNull(6, Types.VARCHAR);
-                ps.setNull(7, Types.VARCHAR);
-                ps.setString(8, k.getJenisKendaraan());
-                ps.setString(9, k.getKelengkapanSurat());
-            } else {
-                ps.setNull(6, Types.VARCHAR);
-                ps.setNull(7, Types.VARCHAR);
-                ps.setNull(8, Types.VARCHAR);
-                ps.setNull(9, Types.VARCHAR);
+                String sqlAnak = "INSERT INTO barang_kendaraan (id_barang, jenis_kendaraan, kelengkapan_surat) VALUES (?, ?, ?)";
+                try (PreparedStatement psAnak = conn.prepareStatement(sqlAnak)) {
+                    psAnak.setInt(1, idBarangBaru);
+                    psAnak.setString(2, k.getJenisKendaraan());
+                    psAnak.setString(3, k.getKelengkapanSurat());
+                    psAnak.executeUpdate();
+                }
             }
-            return ps.executeUpdate() > 0;
+
+            conn.commit();
+            return true;
         } catch (SQLException e) {
+            if (conn != null) {
+                try {
+                    conn.rollback();
+                } catch (SQLException ex) {
+                    ex.printStackTrace();
+                }
+            }
             e.printStackTrace();
             return false;
+        } finally {
+            if (conn != null) {
+                try {
+                    conn.setAutoCommit(true);
+                    conn.close();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
+            }
         }
     }
 
@@ -362,7 +451,7 @@ public class LelangDAOImpl implements LelangDAO {
             }
 
             try (PreparedStatement psUpd = conn.prepareStatement(
-                    "UPDATE barang_lelang SET harga_tertinggi = harga_awal, pemenang_sementara = '-', status = 'BERJALAN' WHERE id_barang = ?")) {
+                    "UPDATE barang_lelang SET harga_tertinggi = harga_awal, id_pembeli_pemenang = NULL, status = 'BERJALAN' WHERE id_barang = ?")) {
                 psUpd.setInt(1, idBarang);
                 psUpd.executeUpdate();
             }
