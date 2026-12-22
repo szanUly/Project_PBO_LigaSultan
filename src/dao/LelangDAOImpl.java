@@ -6,6 +6,9 @@ import model.BarangLelang;
 import model.Pembeli;
 import model.RiwayatBid;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,31 +16,62 @@ import java.util.List;
 public class LelangDAOImpl implements LelangDAO {
     private static final int MAKS_TOKEN_PER_BARANG = 10;
 
+    private String hashSHA256(String input) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] hashBytes = md.digest(input.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : hashBytes) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException("Gagal melakukan hash password", e);
+        }
+    }
+
     @Override
-    public String loginAtauDaftar(String namaPembeli, String password) {
-        String sqlCek = "SELECT password, status_akun FROM pembeli WHERE nama_pembeli = ?";
-        try (Connection conn = KoneksiDB.getConnection();
-                PreparedStatement psCek = conn.prepareStatement(sqlCek)) {
-            psCek.setString(1, namaPembeli);
-            ResultSet rs = psCek.executeQuery();
-            if (rs.next()) {
-                String passDb = rs.getString("password");
-                String status = rs.getString("status_akun");
-                if ("DIBLOKIR".equalsIgnoreCase(status)) {
-                    return "Akun Anda sedang diblokir oleh Admin.";
+    public String loginAtauDaftar(String nama, String password) {
+        try (Connection conn = KoneksiDB.getConnection()) {
+            // 1. Cek tabel admin terlebih dahulu (wajib pakai hash SHA-256, tidak
+            // auto-daftar)
+            String sqlAdmin = "SELECT password FROM admin WHERE nama_admin = ?";
+            try (PreparedStatement psAdmin = conn.prepareStatement(sqlAdmin)) {
+                psAdmin.setString(1, nama);
+                ResultSet rsAdmin = psAdmin.executeQuery();
+                if (rsAdmin.next()) {
+                    String passHashDb = rsAdmin.getString("password");
+                    if (!passHashDb.equals(hashSHA256(password))) {
+                        return "Password salah untuk akun " + nama + "!";
+                    }
+                    return "ADMIN_SUKSES";
                 }
-                if (!passDb.equals(password)) {
-                    return "Password salah untuk akun " + namaPembeli + "!";
+            }
+
+            // 2. Jika bukan admin, lanjut cek / auto-daftar di tabel pembeli
+            String sqlCek = "SELECT password, status_akun FROM pembeli WHERE nama_pembeli = ?";
+            try (PreparedStatement psCek = conn.prepareStatement(sqlCek)) {
+                psCek.setString(1, nama);
+                ResultSet rs = psCek.executeQuery();
+                if (rs.next()) {
+                    String passDb = rs.getString("password");
+                    String status = rs.getString("status_akun");
+                    if ("DIBLOKIR".equalsIgnoreCase(status)) {
+                        return "Akun Anda sedang diblokir oleh Admin.";
+                    }
+                    if (!passDb.equals(password)) {
+                        return "Password salah untuk akun " + nama + "!";
+                    }
+                    return "LOGIN_SUKSES";
+                } else {
+                    String sqlIns = "INSERT INTO pembeli (nama_pembeli, password, status_akun) VALUES (?, ?, 'AKTIF')";
+                    try (PreparedStatement psIns = conn.prepareStatement(sqlIns)) {
+                        psIns.setString(1, nama);
+                        psIns.setString(2, password);
+                        psIns.executeUpdate();
+                    }
+                    return "DAFTAR_SUKSES";
                 }
-                return "LOGIN_SUKSES";
-            } else {
-                String sqlIns = "INSERT INTO pembeli (nama_pembeli, password, status_akun) VALUES (?, ?, 'AKTIF')";
-                try (PreparedStatement psIns = conn.prepareStatement(sqlIns)) {
-                    psIns.setString(1, namaPembeli);
-                    psIns.setString(2, password);
-                    psIns.executeUpdate();
-                }
-                return "DAFTAR_SUKSES";
             }
         } catch (SQLException e) {
             return "Error database: " + e.getMessage();

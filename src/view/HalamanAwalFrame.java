@@ -24,7 +24,6 @@ public class HalamanAwalFrame extends JFrame {
     private JPasswordField txtPassword;
     private JButton btnMasukArena;
     private JButton btnLihatPemenang;
-    private JButton btnAdmin;
 
     public HalamanAwalFrame() {
         this.dao = new LelangDAOImpl();
@@ -71,8 +70,8 @@ public class HalamanAwalFrame extends JFrame {
         JPanel kartu = new JPanel();
         kartu.setLayout(new BoxLayout(kartu, BoxLayout.Y_AXIS));
         kartu.setBackground(WARNA_GELAP);
-        kartu.setBorder(new EmptyBorder(26, 36, 30, 36));
-        kartu.setPreferredSize(new Dimension(410, 445));
+        kartu.setBorder(new EmptyBorder(30, 36, 32, 36));
+        kartu.setPreferredSize(new Dimension(410, 410));
 
         // Logo & judul di dalam kartu
         JPanel panelLogo = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
@@ -100,84 +99,35 @@ public class HalamanAwalFrame extends JFrame {
         panelLogo.add(badgeBesar);
         panelLogo.add(panelTeksLogo);
 
-        // Label Nama Sultan
-        JLabel lblNama = new JLabel("Nama Sultan");
+        // Label Nama Pengguna
+        JLabel lblNama = new JLabel("Nama Sultan / Admin");
         lblNama.setFont(new Font("SansSerif", Font.BOLD, 12));
         lblNama.setForeground(Color.WHITE);
-        lblNama.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // Bungkus label agar rata kiri selebar form
         JPanel wrapLabel = new JPanel(new BorderLayout());
         wrapLabel.setBackground(WARNA_GELAP);
         wrapLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
         wrapLabel.add(lblNama, BorderLayout.WEST);
 
-        // Field Nama Sultan (gelap)
-        txtNamaSultan = new JTextField() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                if (getText().isEmpty()) {
-                    Graphics2D g2 = (Graphics2D) g.create();
-                    g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                    g2.setColor(WARNA_PLACEHOLDER);
-                    g2.setFont(getFont().deriveFont(Font.PLAIN, 13f));
-                    FontMetrics fm = g2.getFontMetrics();
-                    int y = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
-                    g2.drawString("Masukkan nama", 14, y);
-                    g2.dispose();
-                }
-            }
-        };
-        txtNamaSultan.setBackground(WARNA_INPUT_GELAP);
-        txtNamaSultan.setForeground(Color.WHITE);
-        txtNamaSultan.setCaretColor(Color.WHITE);
-        txtNamaSultan.setFont(new Font("SansSerif", Font.PLAIN, 14));
-        txtNamaSultan.setBorder(new EmptyBorder(10, 14, 10, 14));
-        txtNamaSultan.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
-
-        // Field Password (amber sesuai gambar)
-        txtPassword = new JPasswordField() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                if (getPassword().length == 0) {
-                    Graphics2D g2 = (Graphics2D) g.create();
-                    g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                    g2.setColor(new Color(245, 225, 200));
-                    g2.setFont(getFont().deriveFont(Font.PLAIN, 13f));
-                    FontMetrics fm = g2.getFontMetrics();
-                    int y = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
-                    g2.drawString("Password", 14, y);
-                    g2.dispose();
-                }
-            }
-        };
-        txtPassword.setBackground(WARNA_AMBER);
-        txtPassword.setForeground(Color.WHITE);
-        txtPassword.setCaretColor(Color.WHITE);
-        txtPassword.setFont(new Font("SansSerif", Font.PLAIN, 14));
-        txtPassword.setBorder(new EmptyBorder(10, 14, 10, 14));
-        txtPassword.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
+        // Field Nama & Password (satu form untuk pembeli dan admin)
+        txtNamaSultan = buatTextFieldPlaceholder("Masukkan nama", WARNA_INPUT_GELAP, WARNA_PLACEHOLDER);
+        txtPassword = buatPasswordFieldPlaceholder("Password", WARNA_AMBER, new Color(245, 225, 200));
 
         // Tombol-tombol amber
-        btnMasukArena = buatTombolAmber("Masuk / Daftar ke Arena");
+        btnMasukArena = buatTombolAmber("Masuk / Daftar");
         btnLihatPemenang = buatTombolAmber("Daftar Pemenang");
-        btnAdmin = buatTombolAmber("Panel Admin");
 
         kartu.add(panelLogo);
-        kartu.add(Box.createVerticalStrut(22));
+        kartu.add(Box.createVerticalStrut(26));
         kartu.add(wrapLabel);
         kartu.add(Box.createVerticalStrut(6));
         kartu.add(txtNamaSultan);
         kartu.add(Box.createVerticalStrut(12));
         kartu.add(txtPassword);
-        kartu.add(Box.createVerticalStrut(14));
+        kartu.add(Box.createVerticalStrut(18));
         kartu.add(btnMasukArena);
         kartu.add(Box.createVerticalStrut(12));
         kartu.add(btnLihatPemenang);
-        kartu.add(Box.createVerticalStrut(24));
-        kartu.add(btnAdmin);
 
         panelBg.add(kartu);
         add(panelBg, BorderLayout.CENTER);
@@ -188,7 +138,7 @@ public class HalamanAwalFrame extends JFrame {
         panelFooter.setPreferredSize(new Dimension(0, 48));
         add(panelFooter, BorderLayout.SOUTH);
 
-        // Aksi tombol
+        // Aksi tombol login terpadu (otomatis mendeteksi Admin atau Pembeli)
         btnMasukArena.addActionListener(e -> {
             String nama = txtNamaSultan.getText().trim();
             String pass = new String(txtPassword.getPassword()).trim();
@@ -197,7 +147,10 @@ public class HalamanAwalFrame extends JFrame {
                 return;
             }
             String hasil = dao.loginAtauDaftar(nama, pass);
-            if ("LOGIN_SUKSES".equals(hasil)) {
+            if ("ADMIN_SUKSES".equals(hasil)) {
+                new AdminFrame().setVisible(true);
+                dispose();
+            } else if ("LOGIN_SUKSES".equals(hasil)) {
                 new ArenaLelangFrame(nama).setVisible(true);
                 dispose();
             } else if ("DAFTAR_SUKSES".equals(hasil)) {
@@ -210,10 +163,58 @@ public class HalamanAwalFrame extends JFrame {
         });
 
         btnLihatPemenang.addActionListener(e -> new DaftarPemenangFrame().setVisible(true));
-        btnAdmin.addActionListener(e -> {
-            new AdminFrame().setVisible(true);
-            dispose();
-        });
+    }
+
+    private JTextField buatTextFieldPlaceholder(String placeholder, Color bg, Color warnaPlaceholder) {
+        JTextField tf = new JTextField() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                if (getText().isEmpty()) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                    g2.setColor(warnaPlaceholder);
+                    g2.setFont(getFont().deriveFont(Font.PLAIN, 13f));
+                    FontMetrics fm = g2.getFontMetrics();
+                    int y = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
+                    g2.drawString(placeholder, 14, y);
+                    g2.dispose();
+                }
+            }
+        };
+        tf.setBackground(bg);
+        tf.setForeground(Color.WHITE);
+        tf.setCaretColor(Color.WHITE);
+        tf.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        tf.setBorder(new EmptyBorder(10, 14, 10, 14));
+        tf.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
+        return tf;
+    }
+
+    private JPasswordField buatPasswordFieldPlaceholder(String placeholder, Color bg, Color warnaPlaceholder) {
+        JPasswordField pf = new JPasswordField() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                if (getPassword().length == 0) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                    g2.setColor(warnaPlaceholder);
+                    g2.setFont(getFont().deriveFont(Font.PLAIN, 13f));
+                    FontMetrics fm = g2.getFontMetrics();
+                    int y = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
+                    g2.drawString(placeholder, 14, y);
+                    g2.dispose();
+                }
+            }
+        };
+        pf.setBackground(bg);
+        pf.setForeground(Color.WHITE);
+        pf.setCaretColor(Color.WHITE);
+        pf.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        pf.setBorder(new EmptyBorder(10, 14, 10, 14));
+        pf.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
+        return pf;
     }
 
     private JPanel buatBadgeRounded(String teks, int ukuran, int fontSize, Color warnaTeks) {
