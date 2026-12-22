@@ -42,10 +42,9 @@ public class LelangDAOImpl implements LelangDAO {
     }
 
     @Override
-    public String loginAtauDaftar(String nama, String password) {
+    public String login(String nama, String password) {
         try (Connection conn = KoneksiDB.getConnection()) {
-            // 1. Cek tabel admin terlebih dahulu (wajib pakai hash SHA-256, tidak
-            // auto-daftar)
+            // 1. Cek tabel admin terlebih dahulu (wajib pakai hash SHA-256)
             String sqlAdmin = "SELECT password FROM admin WHERE nama_admin = ?";
             try (PreparedStatement psAdmin = conn.prepareStatement(sqlAdmin)) {
                 psAdmin.setString(1, nama);
@@ -59,7 +58,7 @@ public class LelangDAOImpl implements LelangDAO {
                 }
             }
 
-            // 2. Jika bukan admin, lanjut cek / auto-daftar di tabel pembeli
+            // 2. Cek tabel pembeli (tidak auto-daftar)
             String sqlCek = "SELECT password, status_akun FROM pembeli WHERE nama_pembeli = ?";
             try (PreparedStatement psCek = conn.prepareStatement(sqlCek)) {
                 psCek.setString(1, nama);
@@ -75,15 +74,40 @@ public class LelangDAOImpl implements LelangDAO {
                     }
                     return "LOGIN_SUKSES";
                 } else {
-                    String sqlIns = "INSERT INTO pembeli (nama_pembeli, password, status_akun) VALUES (?, ?, 'AKTIF')";
-                    try (PreparedStatement psIns = conn.prepareStatement(sqlIns)) {
-                        psIns.setString(1, nama);
-                        psIns.setString(2, password);
-                        psIns.executeUpdate();
-                    }
-                    return "DAFTAR_SUKSES";
+                    return "Akun tidak ditemukan. Silakan klik tombol Daftar terlebih dahulu.";
                 }
             }
+        } catch (SQLException e) {
+            return "Error database: " + e.getMessage();
+        }
+    }
+
+    @Override
+    public String daftarPembeli(String nama, String password) {
+        try (Connection conn = KoneksiDB.getConnection()) {
+            // Cek supaya tidak bentrok dengan nama admin
+            try (PreparedStatement psAdmin = conn.prepareStatement("SELECT 1 FROM admin WHERE nama_admin = ?")) {
+                psAdmin.setString(1, nama);
+                if (psAdmin.executeQuery().next()) {
+                    return "Nama '" + nama + "' tidak dapat digunakan.";
+                }
+            }
+
+            // Cek supaya tidak bentrok dengan pembeli lain
+            try (PreparedStatement psCek = conn.prepareStatement("SELECT 1 FROM pembeli WHERE nama_pembeli = ?")) {
+                psCek.setString(1, nama);
+                if (psCek.executeQuery().next()) {
+                    return "Nama '" + nama + "' sudah terdaftar! Silakan gunakan nama lain.";
+                }
+            }
+
+            String sqlIns = "INSERT INTO pembeli (nama_pembeli, password, status_akun) VALUES (?, ?, 'AKTIF')";
+            try (PreparedStatement psIns = conn.prepareStatement(sqlIns)) {
+                psIns.setString(1, nama);
+                psIns.setString(2, password);
+                psIns.executeUpdate();
+            }
+            return "DAFTAR_SUKSES";
         } catch (SQLException e) {
             return "Error database: " + e.getMessage();
         }
