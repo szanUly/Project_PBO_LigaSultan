@@ -15,11 +15,11 @@ import java.io.File;
 public class HalamanAwalFrame extends JFrame {
     private static final String PATH_LOGO = "lib/logo.jpeg";
 
-    private static final Color WARNA_GELAP = new Color(58, 45, 38); 
+    private static final Color WARNA_GELAP = new Color(58, 45, 38);
     private static final Color WARNA_TAUPE = new Color(117, 94, 78);
-    private static final Color WARNA_AMBER = new Color(181, 107, 20); 
+    private static final Color WARNA_AMBER = new Color(181, 107, 20);
     private static final Color WARNA_AMBER_HOVER = new Color(204, 124, 28);
-    private static final Color WARNA_INPUT_GELAP = new Color(46, 35, 29); 
+    private static final Color WARNA_INPUT_GELAP = new Color(46, 35, 29);
     private static final Color WARNA_PLACEHOLDER = new Color(185, 175, 168);
 
     private LelangDAO dao;
@@ -132,7 +132,7 @@ public class HalamanAwalFrame extends JFrame {
 
         kartuLogin.add(panelLogo);
         kartuLogin.add(Box.createVerticalStrut(26));
-        kartuLogin.add(buatWrapLabel("Nama Sultan / Admin"));
+        kartuLogin.add(buatWrapLabel("Nama Sultan"));
         kartuLogin.add(Box.createVerticalStrut(8));
         kartuLogin.add(txtNamaSultan);
         kartuLogin.add(Box.createVerticalStrut(14));
@@ -189,7 +189,6 @@ public class HalamanAwalFrame extends JFrame {
         panelFooter.setPreferredSize(new Dimension(0, 48));
         add(panelFooter, BorderLayout.SOUTH);
 
-        
         btnBukaDaftar.addActionListener(e -> {
             boolean tampil = !kartuDaftar.isVisible();
             kartuDaftar.setVisible(tampil);
