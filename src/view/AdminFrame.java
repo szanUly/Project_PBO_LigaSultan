@@ -25,13 +25,13 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class AdminFrame extends JFrame {
-    private static final Color WARNA_GELAP = new Color(58, 45, 38); // #3A2D26
+    private static final Color WARNA_GELAP = new Color(58, 45, 38);
     private static final Color WARNA_GELAP_HOVER = new Color(78, 61, 52);
-    private static final Color WARNA_TAUPE = new Color(117, 94, 78); // #755E4E
+    private static final Color WARNA_TAUPE = new Color(117, 94, 78);
     private static final Color WARNA_TAUPE_HOVER = new Color(138, 112, 94);
-    private static final Color WARNA_AMBER = new Color(181, 107, 20); // #B56B14
+    private static final Color WARNA_AMBER = new Color(181, 107, 20);
     private static final Color WARNA_AMBER_HOVER = new Color(204, 124, 28);
-    private static final Color WARNA_INPUT = new Color(216, 216, 216); // #D8D8D8
+    private static final Color WARNA_INPUT = new Color(216, 216, 216);
     private static final Color WARNA_SELEKSI = new Color(145, 118, 98);
     private static final Color WARNA_TEKS_GELAP = new Color(20, 20, 20);
 
@@ -95,7 +95,6 @@ public class AdminFrame extends JFrame {
             }
         });
 
-        // Header atas dengan tab menyatu di kiri & tombol Kembali di kanan
         JPanel panelHeader = new JPanel(new BorderLayout());
         panelHeader.setBackground(WARNA_GELAP);
         panelHeader.setPreferredSize(new Dimension(0, 62));
@@ -121,12 +120,10 @@ public class AdminFrame extends JFrame {
         panelHeader.add(panelKanan, BorderLayout.EAST);
         add(panelHeader, BorderLayout.NORTH);
 
-        // Panel konten dengan CardLayout
         cardLayout = new CardLayout();
         panelKonten = new JPanel(cardLayout);
         panelKonten.setBackground(WARNA_TAUPE);
 
-        // === TAB 1: KELOLA BARANG ===
         JPanel panelLelang = new JPanel(new BorderLayout());
         panelLelang.setBackground(WARNA_TAUPE);
 
@@ -175,7 +172,6 @@ public class AdminFrame extends JFrame {
 
         formWrapper.add(form, BorderLayout.CENTER);
 
-        // Baris tombol aksi barang (cokelat tua)
         JPanel panelBtnLelang = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 8));
         panelBtnLelang.setBackground(WARNA_TAUPE);
         panelBtnLelang.setBorder(BorderFactory.createMatteBorder(4, 0, 0, 0, WARNA_GELAP));
@@ -210,7 +206,6 @@ public class AdminFrame extends JFrame {
         panelLelang.add(panelAtasLelang, BorderLayout.NORTH);
         panelLelang.add(buatScrollPaneTaupe(tblDaftarLelang), BorderLayout.CENTER);
 
-        // === TAB 2: HISTORI BID ===
         JPanel panelHistori = new JPanel(new BorderLayout());
         panelHistori.setBackground(WARNA_TAUPE);
 
@@ -231,7 +226,6 @@ public class AdminFrame extends JFrame {
         panelHistori.add(wrapBtnHistori, BorderLayout.NORTH);
         panelHistori.add(buatScrollPaneTaupe(tblHistoriBidPembeli), BorderLayout.CENTER);
 
-        // === TAB 3: KELOLA PEMBELI (tanpa kolom Password) ===
         JPanel panelPembeli = new JPanel(new BorderLayout());
         panelPembeli.setBackground(WARNA_TAUPE);
 
@@ -265,7 +259,6 @@ public class AdminFrame extends JFrame {
             }
         });
 
-        // Baris atas tab Kelola Pembeli: teks di tengah, tombol Edit Password di kanan
         JPanel panelAtasPembeli = new JPanel(new BorderLayout());
         panelAtasPembeli.setBackground(WARNA_TAUPE);
         panelAtasPembeli.setBorder(new EmptyBorder(8, 12, 8, 12));
@@ -288,18 +281,15 @@ public class AdminFrame extends JFrame {
         panelKonten.add(panelPembeli, "PEMBELI");
         add(panelKonten, BorderLayout.CENTER);
 
-        // Footer bawah (cokelat tua)
         JPanel panelFooter = new JPanel();
         panelFooter.setBackground(WARNA_GELAP);
         panelFooter.setPreferredSize(new Dimension(0, 52));
         add(panelFooter, BorderLayout.SOUTH);
 
-        // Listener pindah tab
         tabKelolaBarang.addActionListener(e -> pilihTab("BARANG", tabKelolaBarang));
         tabHistoriBid.addActionListener(e -> pilihTab("HISTORI", tabHistoriBid));
         tabKelolaPembeli.addActionListener(e -> pilihTab("PEMBELI", tabKelolaPembeli));
 
-        // Aksi tombol
         btnKeluar.addActionListener(e -> {
             new HalamanAwalFrame().setVisible(true);
             dispose();
@@ -422,7 +412,6 @@ public class AdminFrame extends JFrame {
 
         btnCekHistori.addActionListener(e -> muatHistoriBidPembeli());
 
-        // Edit password tanpa menampilkan password lama
         btnKelolaPembeli.addActionListener(e -> {
             int row = tblDaftarPembeli.getSelectedRow();
             if (row < 0) {
