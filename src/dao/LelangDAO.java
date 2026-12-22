@@ -6,9 +6,7 @@ import model.RiwayatBid;
 import java.util.List;
 
 public interface LelangDAO {
-    String loginAtauDaftar(String namaPembeli, String password);
-
-    String loginAdmin(String namaAdmin, String password);
+    String loginAtauDaftar(String nama, String password);
 
     List<BarangLelang> ambilSemuaBarang();
 
