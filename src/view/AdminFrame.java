@@ -36,6 +36,7 @@ public class AdminFrame extends JFrame {
     private static final Color WARNA_TEKS_GELAP = new Color(20, 20, 20);
 
     private LelangDAO dao;
+    private List<Pembeli> daftarPembeli;
 
     private JTextField txtNamaBarang;
     private JComboBox<String> cmbKategori;
@@ -230,43 +231,56 @@ public class AdminFrame extends JFrame {
         panelHistori.add(wrapBtnHistori, BorderLayout.NORTH);
         panelHistori.add(buatScrollPaneTaupe(tblHistoriBidPembeli), BorderLayout.CENTER);
 
-        // === TAB 3: KELOLA PEMBELI ===
+        // === TAB 3: KELOLA PEMBELI (tanpa kolom Password) ===
         JPanel panelPembeli = new JPanel(new BorderLayout());
         panelPembeli.setBackground(WARNA_TAUPE);
 
-        modelPembeli = new DefaultTableModel(new String[] { "ID", "Nama Pembeli", "Password", "Status Akun" }, 0) {
+        modelPembeli = new DefaultTableModel(new String[] { "ID", "Nama Pembeli", "Status Akun" }, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
-                return column == 3;
+                return column == 2;
             }
         };
         tblDaftarPembeli = new JTable(modelPembeli);
         gayaTabelTaupe(tblDaftarPembeli, false);
 
-        TableColumn statusColumn = tblDaftarPembeli.getColumnModel().getColumn(3);
+        TableColumn statusColumn = tblDaftarPembeli.getColumnModel().getColumn(2);
         JComboBox<String> cmbStatusAkun = new JComboBox<>(new String[] { "AKTIF", "DIBLOKIR" });
         statusColumn.setCellEditor(new DefaultCellEditor(cmbStatusAkun));
 
         modelPembeli.addTableModelListener(e -> {
-            if (e.getColumn() == 3) {
+            if (e.getColumn() == 2) {
                 int row = e.getFirstRow();
-                int id = (int) modelPembeli.getValueAt(row, 0);
-                String nama = (String) modelPembeli.getValueAt(row, 1);
-                String pass = (String) modelPembeli.getValueAt(row, 2);
-                String statusBaru = (String) modelPembeli.getValueAt(row, 3);
-                Pembeli p = new Pembeli(id, nama, pass, 10, statusBaru);
+                if (row < 0 || daftarPembeli == null || row >= daftarPembeli.size()) {
+                    return;
+                }
+                Pembeli asli = daftarPembeli.get(row);
+                String statusBaru = (String) modelPembeli.getValueAt(row, 2);
+                Pembeli p = new Pembeli(asli.getIdPembeli(), asli.getNamaPembeli(), asli.getPassword(), 10, statusBaru);
                 if (dao.kelolaPembeli(p, "UPDATE")) {
-                    JOptionPane.showMessageDialog(this, "Status akun " + nama + " diubah menjadi " + statusBaru);
+                    daftarPembeli.set(row, p);
+                    JOptionPane.showMessageDialog(this,
+                            "Status akun " + asli.getNamaPembeli() + " diubah menjadi " + statusBaru);
                 }
             }
         });
 
-        btnKelolaPembeli = buatTombol("Ubah Password Pembeli Terpilih", WARNA_TAUPE, WARNA_TAUPE_HOVER, 280, 36, 13);
-        JPanel wrapBtnPembeli = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 6));
-        wrapBtnPembeli.setBackground(WARNA_TAUPE);
-        wrapBtnPembeli.add(btnKelolaPembeli);
+        // Baris atas tab Kelola Pembeli: teks di tengah, tombol Edit Password di kanan
+        JPanel panelAtasPembeli = new JPanel(new BorderLayout());
+        panelAtasPembeli.setBackground(WARNA_TAUPE);
+        panelAtasPembeli.setBorder(new EmptyBorder(8, 12, 8, 12));
 
-        panelPembeli.add(wrapBtnPembeli, BorderLayout.NORTH);
+        JLabel lblJudulPembeli = new JLabel("Ubah Status Pembeli Terpilih", SwingConstants.CENTER);
+        lblJudulPembeli.setFont(new Font("SansSerif", Font.BOLD, 14));
+        lblJudulPembeli.setForeground(Color.WHITE);
+
+        btnKelolaPembeli = buatTombol("Edit Password", WARNA_AMBER, WARNA_AMBER_HOVER, 140, 34, 12);
+
+        panelAtasPembeli.add(Box.createHorizontalStrut(140), BorderLayout.WEST);
+        panelAtasPembeli.add(lblJudulPembeli, BorderLayout.CENTER);
+        panelAtasPembeli.add(btnKelolaPembeli, BorderLayout.EAST);
+
+        panelPembeli.add(panelAtasPembeli, BorderLayout.NORTH);
         panelPembeli.add(buatScrollPaneTaupe(tblDaftarPembeli), BorderLayout.CENTER);
 
         panelKonten.add(panelLelang, "BARANG");
@@ -408,19 +422,37 @@ public class AdminFrame extends JFrame {
 
         btnCekHistori.addActionListener(e -> muatHistoriBidPembeli());
 
+        // Edit password tanpa menampilkan password lama
         btnKelolaPembeli.addActionListener(e -> {
             int row = tblDaftarPembeli.getSelectedRow();
-            if (row < 0)
+            if (row < 0) {
+                JOptionPane.showMessageDialog(this, "Pilih pembeli terlebih dahulu!", "Peringatan",
+                        JOptionPane.WARNING_MESSAGE);
                 return;
-            int id = (int) modelPembeli.getValueAt(row, 0);
-            String nama = (String) modelPembeli.getValueAt(row, 1);
-            String passLama = (String) modelPembeli.getValueAt(row, 2);
-            String status = (String) modelPembeli.getValueAt(row, 3);
-            String passBaru = JOptionPane.showInputDialog(this, "Ubah password untuk " + nama + ":", passLama);
-            if (passBaru != null && !passBaru.trim().isEmpty()) {
-                Pembeli p = new Pembeli(id, nama, passBaru.trim(), 10, status);
-                if (dao.kelolaPembeli(p, "UPDATE"))
+            }
+            Pembeli asli = daftarPembeli.get(row);
+            String status = (String) modelPembeli.getValueAt(row, 2);
+
+            JPasswordField pfBaru = new JPasswordField(18);
+            JPanel panelPass = new JPanel(new FlowLayout(FlowLayout.LEFT));
+            panelPass.add(new JLabel("Password baru untuk " + asli.getNamaPembeli() + ":"));
+            panelPass.add(pfBaru);
+
+            int result = JOptionPane.showConfirmDialog(this, panelPass, "Edit Password",
+                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+            if (result == JOptionPane.OK_OPTION) {
+                String passBaru = new String(pfBaru.getPassword()).trim();
+                if (passBaru.isEmpty()) {
+                    JOptionPane.showMessageDialog(this, "Password baru tidak boleh kosong!", "Input Salah",
+                            JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+                Pembeli p = new Pembeli(asli.getIdPembeli(), asli.getNamaPembeli(), passBaru, 10, status);
+                if (dao.kelolaPembeli(p, "UPDATE")) {
+                    JOptionPane.showMessageDialog(this,
+                            "Password untuk " + asli.getNamaPembeli() + " berhasil diubah!");
                     muatDaftarPembeli();
+                }
             }
         });
 
@@ -587,10 +619,9 @@ public class AdminFrame extends JFrame {
 
     private void muatDaftarPembeli() {
         modelPembeli.setRowCount(0);
-        List<Pembeli> list = dao.ambilSemuaPembeli();
-        for (Pembeli p : list) {
-            modelPembeli
-                    .addRow(new Object[] { p.getIdPembeli(), p.getNamaPembeli(), p.getPassword(), p.getStatusAkun() });
+        daftarPembeli = dao.ambilSemuaPembeli();
+        for (Pembeli p : daftarPembeli) {
+            modelPembeli.addRow(new Object[] { p.getIdPembeli(), p.getNamaPembeli(), p.getStatusAkun() });
         }
     }
-}// testsync
+}
