@@ -1,7 +1,6 @@
 CREATE DATABASE IF NOT EXISTS db_ligasultan;
 USE db_ligasultan;
 
--- Hapus tabel dari anak dulu supaya tidak kena error Foreign Key
 DROP TABLE IF EXISTS riwayat_bid;
 DROP TABLE IF EXISTS barang_elektronik;
 DROP TABLE IF EXISTS barang_kendaraan;
@@ -37,7 +36,6 @@ CREATE TABLE barang_lelang (
     FOREIGN KEY (id_pembeli_pemenang) REFERENCES pembeli(id_pembeli) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- Sub-tabel ISA dari barang_lelang
 CREATE TABLE barang_elektronik (
     id_barang_elektronik INT AUTO_INCREMENT PRIMARY KEY,
     id_barang INT NOT NULL UNIQUE,
@@ -63,7 +61,6 @@ CREATE TABLE riwayat_bid (
     FOREIGN KEY (id_barang) REFERENCES barang_lelang(id_barang) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- Data awal
 INSERT INTO admin (nama_admin, password) VALUES
 ('admin', SHA2('kel4', 256));
 

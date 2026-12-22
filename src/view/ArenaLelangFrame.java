@@ -248,7 +248,10 @@ public class ArenaLelangFrame extends JFrame {
             eksekusiBid(nominalTawaranAktif, minimal);
         });
 
-        btnPemenang.addActionListener(e -> new DaftarPemenangFrame().setVisible(true));
+        btnPemenang.addActionListener(e -> {
+            new DaftarPemenangFrame(this).setVisible(true);
+            setVisible(false);
+        });
         btnKembali.addActionListener(e -> {
             if (syncThread != null)
                 syncThread.hentikan();
