@@ -25,6 +25,7 @@ CREATE TABLE pembeli (
 
 CREATE TABLE barang_lelang (
     id_barang INT AUTO_INCREMENT PRIMARY KEY,
+    id_admin INT DEFAULT NULL,
     nama_barang VARCHAR(150) NOT NULL,
     kategori ENUM('ELEKTRONIK', 'KENDARAAN') NOT NULL,
     harga_awal DECIMAL(15,2) NOT NULL,
@@ -32,19 +33,22 @@ CREATE TABLE barang_lelang (
     id_pembeli_pemenang INT DEFAULT NULL,
     batas_waktu DATETIME NOT NULL,
     status ENUM('BERJALAN', 'SELESAI') DEFAULT 'BERJALAN',
+    FOREIGN KEY (id_admin) REFERENCES admin(id_admin) ON DELETE SET NULL,
     FOREIGN KEY (id_pembeli_pemenang) REFERENCES pembeli(id_pembeli) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 -- Sub-tabel ISA dari barang_lelang
 CREATE TABLE barang_elektronik (
-    id_barang INT PRIMARY KEY,
+    id_barang_elektronik INT AUTO_INCREMENT PRIMARY KEY,
+    id_barang INT NOT NULL UNIQUE,
     kondisi VARCHAR(100) NOT NULL,
     kelengkapan_garansi VARCHAR(100) NOT NULL,
     FOREIGN KEY (id_barang) REFERENCES barang_lelang(id_barang) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE barang_kendaraan (
-    id_barang INT PRIMARY KEY,
+    id_barang_kendaraan INT AUTO_INCREMENT PRIMARY KEY,
+    id_barang INT NOT NULL UNIQUE,
     jenis_kendaraan VARCHAR(50) NOT NULL,
     kelengkapan_surat VARCHAR(150) NOT NULL,
     FOREIGN KEY (id_barang) REFERENCES barang_lelang(id_barang) ON DELETE CASCADE
@@ -59,6 +63,7 @@ CREATE TABLE riwayat_bid (
     FOREIGN KEY (id_barang) REFERENCES barang_lelang(id_barang) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- Data awal
 INSERT INTO admin (nama_admin, password) VALUES
 ('admin', SHA2('kel4', 256));
 
@@ -66,10 +71,10 @@ INSERT INTO pembeli (nama_pembeli, password, sisa_token, status_akun) VALUES
 ('Sultan A', '1234', 10, 'AKTIF'),
 ('Sultan B', '1234', 10, 'AKTIF');
 
-INSERT INTO barang_lelang (id_barang, nama_barang, kategori, harga_awal, harga_tertinggi, id_pembeli_pemenang, batas_waktu, status) VALUES
-(1, 'iPhone 15 Pro 256GB', 'ELEKTRONIK', 12000000.00, 12000000.00, NULL, DATE_ADD(NOW(), INTERVAL 2 HOUR), 'BERJALAN'),
-(2, 'Honda Vario 160 ABS 2024', 'KENDARAAN', 20000000.00, 20000000.00, NULL, DATE_ADD(NOW(), INTERVAL 3 HOUR), 'BERJALAN'),
-(3, 'ASUS ROG Zephyrus G14', 'ELEKTRONIK', 18000000.00, 18000000.00, NULL, DATE_ADD(NOW(), INTERVAL 1 HOUR), 'BERJALAN');
+INSERT INTO barang_lelang (id_barang, id_admin, nama_barang, kategori, harga_awal, harga_tertinggi, id_pembeli_pemenang, batas_waktu, status) VALUES
+(1, 1, 'iPhone 15 Pro 256GB', 'ELEKTRONIK', 12000000.00, 12000000.00, NULL, DATE_ADD(NOW(), INTERVAL 2 HOUR), 'BERJALAN'),
+(2, 1, 'Honda Vario 160 ABS 2024', 'KENDARAAN', 20000000.00, 20000000.00, NULL, DATE_ADD(NOW(), INTERVAL 3 HOUR), 'BERJALAN'),
+(3, 1, 'ASUS ROG Zephyrus G14', 'ELEKTRONIK', 18000000.00, 18000000.00, NULL, DATE_ADD(NOW(), INTERVAL 1 HOUR), 'BERJALAN');
 
 INSERT INTO barang_elektronik (id_barang, kondisi, kelengkapan_garansi) VALUES
 (1, 'Bekas', 'Garansi iBox Resmi'),
