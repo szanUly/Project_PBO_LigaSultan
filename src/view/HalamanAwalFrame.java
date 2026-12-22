@@ -22,11 +22,8 @@ public class HalamanAwalFrame extends JFrame {
     private LelangDAO dao;
     private JTextField txtNamaSultan;
     private JPasswordField txtPassword;
-    private JTextField txtNamaAdmin;
-    private JPasswordField txtPasswordAdmin;
     private JButton btnMasukArena;
     private JButton btnLihatPemenang;
-    private JButton btnAdmin;
 
     public HalamanAwalFrame() {
         this.dao = new LelangDAOImpl();
@@ -73,22 +70,22 @@ public class HalamanAwalFrame extends JFrame {
         JPanel kartu = new JPanel();
         kartu.setLayout(new BoxLayout(kartu, BoxLayout.Y_AXIS));
         kartu.setBackground(WARNA_GELAP);
-        kartu.setBorder(new EmptyBorder(18, 36, 20, 36));
-        kartu.setPreferredSize(new Dimension(410, 466));
+        kartu.setBorder(new EmptyBorder(30, 36, 32, 36));
+        kartu.setPreferredSize(new Dimension(410, 410));
 
         // Logo & judul di dalam kartu
         JPanel panelLogo = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
         panelLogo.setBackground(WARNA_GELAP);
         panelLogo.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JPanel badgeBesar = buatBadgeRounded("LS", 60, 22, Color.WHITE);
+        JPanel badgeBesar = buatBadgeRounded("LS", 72, 26, Color.WHITE);
 
         JPanel panelTeksLogo = new JPanel();
         panelTeksLogo.setLayout(new BoxLayout(panelTeksLogo, BoxLayout.Y_AXIS));
         panelTeksLogo.setBackground(WARNA_GELAP);
 
         JLabel lblTitle = new JLabel("LigaSultan");
-        lblTitle.setFont(new Font("SansSerif", Font.BOLD, 28));
+        lblTitle.setFont(new Font("SansSerif", Font.BOLD, 30));
         lblTitle.setForeground(Color.WHITE);
 
         JLabel lblSubtitle = new JLabel("Live Gladiator Auction para Sultans");
@@ -102,46 +99,35 @@ public class HalamanAwalFrame extends JFrame {
         panelLogo.add(badgeBesar);
         panelLogo.add(panelTeksLogo);
 
-        // Label Nama Sultan
-        JLabel lblNama = new JLabel("Nama Sultan");
+        // Label Nama Pengguna
+        JLabel lblNama = new JLabel("Nama Sultan / Admin");
         lblNama.setFont(new Font("SansSerif", Font.BOLD, 12));
         lblNama.setForeground(Color.WHITE);
 
         JPanel wrapLabel = new JPanel(new BorderLayout());
         wrapLabel.setBackground(WARNA_GELAP);
-        wrapLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
+        wrapLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
         wrapLabel.add(lblNama, BorderLayout.WEST);
 
-        // Field Pembeli
+        // Field Nama & Password (satu form untuk pembeli dan admin)
         txtNamaSultan = buatTextFieldPlaceholder("Masukkan nama", WARNA_INPUT_GELAP, WARNA_PLACEHOLDER);
         txtPassword = buatPasswordFieldPlaceholder("Password", WARNA_AMBER, new Color(245, 225, 200));
 
-        // Tombol Pembeli
-        btnMasukArena = buatTombolAmber("Masuk / Daftar ke Arena");
+        // Tombol-tombol amber
+        btnMasukArena = buatTombolAmber("Masuk / Daftar");
         btnLihatPemenang = buatTombolAmber("Daftar Pemenang");
 
-        // Field & Tombol Admin
-        txtNamaAdmin = buatTextFieldPlaceholder("Masukkan nama admin", WARNA_INPUT_GELAP, WARNA_PLACEHOLDER);
-        txtPasswordAdmin = buatPasswordFieldPlaceholder("Masukkan password", WARNA_AMBER, new Color(245, 225, 200));
-        btnAdmin = buatTombolAmber("Panel Admin");
-
         kartu.add(panelLogo);
-        kartu.add(Box.createVerticalStrut(14));
+        kartu.add(Box.createVerticalStrut(26));
         kartu.add(wrapLabel);
-        kartu.add(Box.createVerticalStrut(4));
+        kartu.add(Box.createVerticalStrut(6));
         kartu.add(txtNamaSultan);
-        kartu.add(Box.createVerticalStrut(8));
+        kartu.add(Box.createVerticalStrut(12));
         kartu.add(txtPassword);
-        kartu.add(Box.createVerticalStrut(10));
-        kartu.add(btnMasukArena);
-        kartu.add(Box.createVerticalStrut(8));
-        kartu.add(btnLihatPemenang);
         kartu.add(Box.createVerticalStrut(18));
-        kartu.add(txtNamaAdmin);
-        kartu.add(Box.createVerticalStrut(8));
-        kartu.add(txtPasswordAdmin);
-        kartu.add(Box.createVerticalStrut(8));
-        kartu.add(btnAdmin);
+        kartu.add(btnMasukArena);
+        kartu.add(Box.createVerticalStrut(12));
+        kartu.add(btnLihatPemenang);
 
         panelBg.add(kartu);
         add(panelBg, BorderLayout.CENTER);
@@ -152,7 +138,7 @@ public class HalamanAwalFrame extends JFrame {
         panelFooter.setPreferredSize(new Dimension(0, 48));
         add(panelFooter, BorderLayout.SOUTH);
 
-        // Aksi tombol pembeli
+        // Aksi tombol login terpadu (otomatis mendeteksi Admin atau Pembeli)
         btnMasukArena.addActionListener(e -> {
             String nama = txtNamaSultan.getText().trim();
             String pass = new String(txtPassword.getPassword()).trim();
@@ -161,7 +147,10 @@ public class HalamanAwalFrame extends JFrame {
                 return;
             }
             String hasil = dao.loginAtauDaftar(nama, pass);
-            if ("LOGIN_SUKSES".equals(hasil)) {
+            if ("ADMIN_SUKSES".equals(hasil)) {
+                new AdminFrame().setVisible(true);
+                dispose();
+            } else if ("LOGIN_SUKSES".equals(hasil)) {
                 new ArenaLelangFrame(nama).setVisible(true);
                 dispose();
             } else if ("DAFTAR_SUKSES".equals(hasil)) {
@@ -174,23 +163,6 @@ public class HalamanAwalFrame extends JFrame {
         });
 
         btnLihatPemenang.addActionListener(e -> new DaftarPemenangFrame().setVisible(true));
-
-        // Aksi tombol login admin
-        btnAdmin.addActionListener(e -> {
-            String namaAdmin = txtNamaAdmin.getText().trim();
-            String passAdmin = new String(txtPasswordAdmin.getPassword()).trim();
-            if (namaAdmin.isEmpty() || passAdmin.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Nama dan Password admin wajib diisi!");
-                return;
-            }
-            String hasil = dao.loginAdmin(namaAdmin, passAdmin);
-            if ("LOGIN_SUKSES".equals(hasil)) {
-                new AdminFrame().setVisible(true);
-                dispose();
-            } else {
-                JOptionPane.showMessageDialog(this, hasil, "Login Admin Gagal", JOptionPane.WARNING_MESSAGE);
-            }
-        });
     }
 
     private JTextField buatTextFieldPlaceholder(String placeholder, Color bg, Color warnaPlaceholder) {
@@ -213,9 +185,9 @@ public class HalamanAwalFrame extends JFrame {
         tf.setBackground(bg);
         tf.setForeground(Color.WHITE);
         tf.setCaretColor(Color.WHITE);
-        tf.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        tf.setBorder(new EmptyBorder(8, 14, 8, 14));
-        tf.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        tf.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        tf.setBorder(new EmptyBorder(10, 14, 10, 14));
+        tf.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
         return tf;
     }
 
@@ -239,9 +211,9 @@ public class HalamanAwalFrame extends JFrame {
         pf.setBackground(bg);
         pf.setForeground(Color.WHITE);
         pf.setCaretColor(Color.WHITE);
-        pf.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        pf.setBorder(new EmptyBorder(8, 14, 8, 14));
-        pf.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        pf.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        pf.setBorder(new EmptyBorder(10, 14, 10, 14));
+        pf.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
         return pf;
     }
 
@@ -275,8 +247,8 @@ public class HalamanAwalFrame extends JFrame {
         btn.setBorderPainted(false);
         btn.setOpaque(true);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        btn.setPreferredSize(new Dimension(338, 36));
+        btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
+        btn.setPreferredSize(new Dimension(338, 46));
         btn.setAlignmentX(Component.CENTER_ALIGNMENT);
         btn.addMouseListener(new MouseAdapter() {
             @Override
