@@ -613,4 +613,4 @@ public class AdminFrame extends JFrame {
             modelPembeli.addRow(new Object[] { p.getIdPembeli(), p.getNamaPembeli(), p.getStatusAkun() });
         }
     }
-}//testsync
+}

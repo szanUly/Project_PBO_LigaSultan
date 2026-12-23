@@ -29,12 +29,12 @@ public class ArenaLelangFrame extends JFrame {
     private static final int MAKS_TOKEN_PER_BARANG = 10;
     private static final DateTimeFormatter FORMAT_WAKTU = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    private static final Color WARNA_GELAP = new Color(58, 45, 38); // #3A2D26
-    private static final Color WARNA_TAUPE = new Color(117, 94, 78); // #755E4E
+    private static final Color WARNA_GELAP = new Color(58, 45, 38);
+    private static final Color WARNA_TAUPE = new Color(117, 94, 78);
     private static final Color WARNA_TAUPE_HOVER = new Color(138, 112, 94);
-    private static final Color WARNA_AMBER = new Color(181, 107, 20); // #B56B14
+    private static final Color WARNA_AMBER = new Color(181, 107, 20);
     private static final Color WARNA_AMBER_HOVER = new Color(204, 124, 28);
-    private static final Color WARNA_TABEL_BG = new Color(216, 216, 216); // #D8D8D8
+    private static final Color WARNA_TABEL_BG = new Color(216, 216, 216);
     private static final Color WARNA_SELEKSI = new Color(185, 165, 148);
     private static final Color WARNA_TEKS_GELAP = new Color(25, 25, 25);
 
