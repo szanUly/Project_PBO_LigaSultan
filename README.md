@@ -6,12 +6,12 @@ LigaSultan adalah aplikasi lelang desktop dengan dua aktor, yaitu **pembeli** da
 
 **Kelompok 4**
 
-| No | Nama | NIM |
+| No | Nama | NIM | Panggilan | Tim |
 |---|---|---|---|---|
-| 1 | Sri Zul'aini Ulya | F1D02410096 |
-| 2 | Baiq Febylia Eka Ningrum | F1D02410109 |
-| 3 | Lalu Ahmad Faiz Haqiqi | F1D02410117 |
-| 4 | Waritsa Wulan Ramadanis | F1D02410136 |
+| 1 | Sri Zul'aini Ulya | F1D02410096 | Ulya | Admin |
+| 2 | Baiq Febylia Eka Ningrum | F1D02410109 | Feby | Pembeli |
+| 3 | Lalu Ahmad Faiz Haqiqi | F1D02410117 | Faiz | Admin |
+| 4 | Waritsa Wulan Ramadanis | F1D02410136 | Waritsa | Pembeli |
 
 **Asisten Pembimbing:** I Nyoman Swardi Jaya Putra (F1D02310057)
 
