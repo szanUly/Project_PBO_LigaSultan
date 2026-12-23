@@ -80,7 +80,6 @@ public class DaftarPemenangFrame extends JFrame {
         tblPemenang.setIntercellSpacing(new Dimension(0, 0));
         tblPemenang.setFont(new Font("SansSerif", Font.PLAIN, 14));
 
-        // Header kolom gaya kotak taupe di atas latar cokelat tua
         JTableHeader header = tblPemenang.getTableHeader();
         header.setBackground(WARNA_GELAP);
         header.setPreferredSize(new Dimension(0, 52));
