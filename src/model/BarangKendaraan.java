@@ -14,8 +14,7 @@ public class BarangKendaraan extends BarangLelang {
 
     @Override
     public double hitungMinimalBidBerikutnya() {
-        double tambahan = Math.ceil((getHargaTertinggi() * PERSENTASE_KENAIKAN) / 1000.0) * 1000.0;
-        return getHargaTertinggi() + Math.max(tambahan, 50000);
+        return getHargaTertinggi() + (getHargaTertinggi() * PERSENTASE_KENAIKAN);
     }
 
     @Override
